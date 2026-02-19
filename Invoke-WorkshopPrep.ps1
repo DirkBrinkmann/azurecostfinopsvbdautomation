@@ -75,6 +75,7 @@ param(
 
 $ScriptVersion = "1.0.0"
 $ErrorActionPreference = "Stop"
+$scriptStartTime = Get-Date
 
 # ============================================================================
 # BANNER
@@ -443,6 +444,8 @@ if (-not $SkipPDF) {
 # SUMMARY
 # ============================================================================
 
+$totalRuntime = (Get-Date) - $scriptStartTime
+
 Write-Host ("=" * 70) -ForegroundColor Green
 Write-Host "  Workshop Preparation Complete" -ForegroundColor Green
 Write-Host ("=" * 70) -ForegroundColor Green
@@ -454,4 +457,5 @@ Write-Host "  Output:       $OutputFolder"
 if (-not $SkipPDF) {
     Write-Host "  PDFs:         $pdfFolder"
 }
+Write-Host "  Total time:   $("{0:mm\:ss}" -f $totalRuntime)"
 Write-Host ""
