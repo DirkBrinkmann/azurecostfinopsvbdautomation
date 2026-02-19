@@ -15,7 +15,7 @@ an Azure Cost Management & FinOps workshop.
 | **PowerShell** | Version 5.1 or later |
 | **Microsoft PowerPoint** | Installed locally (required for slide processing) |
 | **Module Repository** | Zip file containing the PPTX module decks |
-| **scenario_modules.csv** | Module metadata CSV (provided to the CSA) |
+| **scenario_modules.csv** | Module metadata CSV (provided to the CSA within this repo) |
 
 ---
 
