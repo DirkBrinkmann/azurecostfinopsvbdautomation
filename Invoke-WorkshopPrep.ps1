@@ -17,7 +17,7 @@
     Prerequisites:
       - PowerShell 5.1+
       - Microsoft PowerPoint installed (for steps 3-7)
-      - scenario_modules.csv in the script directory (generate with export_scenario_modules.py)
+      - scenario_modules.csv in the script directory (provided to the CSA)
 
 .PARAMETER ZipFile
     Path to the zip file containing the module repository PPTX files.

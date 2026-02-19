@@ -11,8 +11,7 @@ Automation toolkit for Microsoft Cloud Solution Architects (CSAs) delivering Azu
 | `Invoke-WorkshopPrep.ps1` | **Main script** - orchestrates the full 7-step preparation workflow |
 | `Get-ScenarioModules.ps1` | Standalone: extracts and selects modules from the zip-based repository |
 | `SlidePrep.ps1` | Standalone: PowerPoint batch operations (final flag, variables, PDF, etc.) |
-| `export_scenario_modules.py` | Python utility to regenerate `scenario_modules.csv` from Excel source |
-| `scenario_modules.csv` | Module metadata (VBD, scenario, module mappings) |
+| `scenario_modules.csv` | Module metadata (VBD, scenario, module mappings) - provided to the CSA |
 | `GUIDE.md` | Detailed step-by-step guide for workshop preparation |
 
 ## Quick Start
@@ -37,8 +36,7 @@ The script walks you through:
 - **PowerShell 5.1+**
 - Module repository as a **zip file** (PPTX decks prefixed with Module Id)
 
-Optional (for regenerating CSV from Excel):
-- Python 3.8+ with `openpyxl` (`pip install openpyxl`)
+
 
 ## Documentation
 

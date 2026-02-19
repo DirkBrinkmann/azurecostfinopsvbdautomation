@@ -81,7 +81,7 @@ if (Test-Path $CsvPath) {
     Write-Host "[OK]   CSV file: $($csvInfo.Name) (last modified: $($csvInfo.LastWriteTime.ToString('yyyy-MM-dd HH:mm')))" -ForegroundColor Green
 } else {
     Write-Host "[FAIL] CSV file not found: $CsvPath" -ForegroundColor Red
-    Write-Host "       Run 'python export_scenario_modules.py' first to generate it." -ForegroundColor Yellow
+    Write-Host "       Ensure scenario_modules.csv is in the script directory." -ForegroundColor Yellow
     $preReqOk = $false
 }
 

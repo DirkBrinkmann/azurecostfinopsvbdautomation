@@ -15,9 +15,7 @@ an Azure Cost Management & FinOps workshop.
 | **PowerShell** | Version 5.1 or later |
 | **Microsoft PowerPoint** | Installed locally (required for slide processing) |
 | **Module Repository** | Zip file containing the PPTX module decks |
-| **scenario_modules.csv** | Module metadata CSV (included in this repo) |
-
-> **Note:** To regenerate `scenario_modules.csv` from the Excel source, you need Python 3.8+ with `openpyxl` installed. Run `python export_scenario_modules.py`.
+| **scenario_modules.csv** | Module metadata CSV (provided to the CSA) |
 
 ---
 
@@ -153,16 +151,6 @@ This means the zip file does not contain a file with the expected Module Id pref
 
 - Ensure the variable text in the slide is contiguous (not split across multiple text runs by PowerPoint formatting). If `<<Presenter>>` was typed character-by-character with different formatting, PowerPoint may store it as separate runs.
 - Check that your delimiter matches: default is `<<` and `>>`. Use `-VariablePrefix` and `-VariableSuffix` if your templates use different delimiters.
-
-### Regenerating scenario_modules.csv
-
-If the Excel source (`FinOpsCost-Module-Repository.xlsx`) has been updated:
-
-```powershell
-python export_scenario_modules.py
-```
-
-This reads the Excel and regenerates the CSV. The Excel file must be in the same directory as the script.
 
 ---
 
