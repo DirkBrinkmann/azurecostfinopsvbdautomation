@@ -172,6 +172,20 @@ if (-not (Test-Path $moduleRepoPath)) {
     Expand-Archive -Path $ZipFile -DestinationPath $moduleRepoPath -Force
     $extractedFiles = Get-ChildItem -Path $moduleRepoPath -File -Recurse
     Write-Host "Extracted $($extractedFiles.Count) file(s).`n" -ForegroundColor Green
+
+    # Separate non-PPTX files into Additional Artefacts folder
+    $nonPptxFiles = $extractedFiles | Where-Object { $_.Extension -ne '.pptx' }
+    if ($nonPptxFiles.Count -gt 0) {
+        $artefactsPath = Join-Path $OutputFolder "Additional Artefacts"
+        if (-not (Test-Path $artefactsPath)) {
+            New-Item -Path $artefactsPath -ItemType Directory -Force | Out-Null
+        }
+        foreach ($file in $nonPptxFiles) {
+            Move-Item -Path $file.FullName -Destination (Join-Path $artefactsPath $file.Name) -Force
+        }
+        Write-Host "Moved $($nonPptxFiles.Count) non-PPTX file(s) to: $artefactsPath" -ForegroundColor Cyan
+        Write-Host ""
+    }
 }
 
 $repoFiles = Get-ChildItem -Path $moduleRepoPath -File -Recurse

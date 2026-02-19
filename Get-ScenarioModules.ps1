@@ -41,6 +41,7 @@
     1.2.0    2026-02-19  DirkBri  Added prerequisite validation checks
     2.0.0    2026-02-19  DirkBri  Replaced SharePoint with zip file input
     2.1.0    2026-02-19  DirkBri  Output files prefixed with order, suffixed with type
+    2.2.0    2026-02-19  DirkBri  Move non-PPTX files to "Additional Artefacts" folder
 #>
 
 [CmdletBinding()]
@@ -54,7 +55,7 @@ param(
     [string]$OutputFolder
 )
 
-$ScriptVersion = "2.1.0"
+$ScriptVersion = "2.2.0"
 
 $ErrorActionPreference = "Stop"
 
@@ -119,6 +120,20 @@ if (-not (Test-Path $moduleRepoPath)) {
     Expand-Archive -Path $ZipFile -DestinationPath $moduleRepoPath -Force
     $extractedFiles = Get-ChildItem -Path $moduleRepoPath -File -Recurse
     Write-Host "Extracted $($extractedFiles.Count) file(s).`n" -ForegroundColor Green
+
+    # Separate non-PPTX files into Additional Artefacts folder
+    $nonPptxFiles = $extractedFiles | Where-Object { $_.Extension -ne '.pptx' }
+    if ($nonPptxFiles.Count -gt 0) {
+        $artefactsPath = Join-Path $OutputFolder "Additional Artefacts"
+        if (-not (Test-Path $artefactsPath)) {
+            New-Item -Path $artefactsPath -ItemType Directory -Force | Out-Null
+        }
+        foreach ($file in $nonPptxFiles) {
+            Move-Item -Path $file.FullName -Destination (Join-Path $artefactsPath $file.Name) -Force
+        }
+        Write-Host "Moved $($nonPptxFiles.Count) non-PPTX file(s) to: $artefactsPath" -ForegroundColor Cyan
+        Write-Host ""
+    }
 }
 
 # Get all files in the module repo (including subfolders)

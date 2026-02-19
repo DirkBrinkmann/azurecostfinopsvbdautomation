@@ -37,7 +37,7 @@ This will walk you through the entire process described below. If you prefer to 
 
 | Step | Action | Details |
 |---|---|---|
-| 1 | **Extract module repository** | Unzips the module repository to `OutputFolder\Modulerepo`. If already extracted, asks whether to reuse or re-extract. |
+| 1 | **Extract module repository** | Unzips the module repository to `OutputFolder\Modulerepo`. Non-PPTX files (e.g. Excel, PDF, Word) are automatically moved to `OutputFolder\Additional Artefacts`. If already extracted, asks whether to reuse or re-extract. |
 | 2 | **Select workshop and scenario** | Presents available VBD workshops and scenarios. Copies matching module files to the output folder, prefixed with delivery order and suffixed with module type. |
 | 3 | **Remove Final flag** | Removes the "Final" document property from all PPTX files so they can be edited. |
 | 4 | **Discover variables** | Scans all PPTX files for `<<Variable>>` placeholders and lists unique variables found. |
@@ -60,7 +60,8 @@ This will walk you through the entire process described below. If you prefer to 
 
 ```
 C:\Delivery\CustomerX\
-    Modulerepo\                          <-- Extracted zip (full module repo)
+    Modulerepo\                          <-- Extracted zip (PPTX files only)
+    Additional Artefacts\                <-- Non-PPTX files from the zip
     030_M-001 FinOps Introduction [recommended].pptx
     040_M-002 Tool Chain Overview [mandatory].pptx
     050_M-003 Azure Billing [recommended].pptx
