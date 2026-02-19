@@ -14,6 +14,11 @@
     Step 6 - Replace variables in all decks
     Step 7 - Export all decks to PDF
 
+    If the output folder already contains an extracted module repository, the script
+    offers to skip Step 1 and jump directly to scenario selection (Step 2). This allows
+    preparing multiple scenario deliveries from the same module repository without
+    re-extracting the zip file each time.
+
     Prerequisites:
       - PowerShell 5.1+
       - Microsoft PowerPoint installed (for steps 3-7)
@@ -21,6 +26,7 @@
 
 .PARAMETER ZipFile
     Path to the zip file containing the module repository PPTX files.
+    Not required when reusing an existing module repository in the output folder.
 
 .PARAMETER OutputFolder
     Local folder for the prepared workshop delivery. Module files are copied here,
@@ -44,6 +50,10 @@
 .EXAMPLE
     .\Invoke-WorkshopPrep.ps1 -ZipFile "C:\Downloads\ModuleRepo.zip" -OutputFolder "C:\Delivery\CustomerX" -SkipPDF
 
+.EXAMPLE
+    .\Invoke-WorkshopPrep.ps1 -OutputFolder "C:\Delivery\CustomerX"
+    # Reuses an existing module repository in the output folder to prepare another scenario.
+
 .NOTES
     Script Name : Invoke-WorkshopPrep.ps1
     Author      : DirkBri
@@ -53,12 +63,14 @@
     Version History:
     Version  Date        Author   Change
     -------  ----------  -------  --------------------------------------------------
+    1.1.0    2026-02-19  DirkBri  Add-scenario mode: reuse existing module repo for
+                                  additional scenario deliveries; ZipFile now optional
     1.0.0    2026-02-19  DirkBri  Initial version - orchestrates full 7-step workflow
 #>
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $false)]
     [string]$ZipFile,
 
     [Parameter(Mandatory = $true)]
@@ -73,7 +85,7 @@ param(
     [switch]$SkipPDF
 )
 
-$ScriptVersion = "1.0.0"
+$ScriptVersion = "1.1.0"
 $ErrorActionPreference = "Stop"
 $scriptStartTime = Get-Date
 
@@ -88,18 +100,52 @@ Write-Host ("=" * 70) -ForegroundColor Cyan
 Write-Host ""
 
 # ============================================================================
+# DETECT EXISTING MODULE REPOSITORY
+# ============================================================================
+
+$addScenario = $false
+$moduleRepoPath = Join-Path $OutputFolder "Modulerepo"
+
+if (Test-Path $moduleRepoPath) {
+    $existingFiles = Get-ChildItem -Path $moduleRepoPath -File -Recurse
+    if ($existingFiles.Count -gt 0) {
+        Write-Host "Existing module repository found at: $moduleRepoPath" -ForegroundColor Yellow
+        Write-Host "  Contains $($existingFiles.Count) file(s).`n" -ForegroundColor Yellow
+
+        do {
+            $modeChoice = Read-Host "Prepare another scenario from this repository? [Y] Yes / [N] No, start from scratch"
+        } while ($modeChoice -notmatch '^[YyNn]$')
+
+        if ($modeChoice -match '^[Yy]$') {
+            $addScenario = $true
+            Write-Host "`nContinuing with existing module repository.`n" -ForegroundColor Green
+        } else {
+            Write-Host "Starting from scratch...`n" -ForegroundColor Cyan
+            Remove-Item -Path $moduleRepoPath -Recurse -Force
+        }
+    }
+}
+
+# ============================================================================
 # PREREQUISITES
 # ============================================================================
 
 $preReqOk = $true
 
-# Zip file
-if (Test-Path $ZipFile) {
-    $zipInfo = Get-Item $ZipFile
-    Write-Host "[OK]   Zip: $($zipInfo.Name) ($([math]::Round($zipInfo.Length / 1MB, 1)) MB)" -ForegroundColor Green
+# Zip file (only required when not reusing existing module repo)
+if (-not $addScenario) {
+    if (-not $ZipFile) {
+        Write-Host "[FAIL] -ZipFile is required when no existing module repository is available" -ForegroundColor Red
+        $preReqOk = $false
+    } elseif (Test-Path $ZipFile) {
+        $zipInfo = Get-Item $ZipFile
+        Write-Host "[OK]   Zip: $($zipInfo.Name) ($([math]::Round($zipInfo.Length / 1MB, 1)) MB)" -ForegroundColor Green
+    } else {
+        Write-Host "[FAIL] Zip file not found: $ZipFile" -ForegroundColor Red
+        $preReqOk = $false
+    }
 } else {
-    Write-Host "[FAIL] Zip file not found: $ZipFile" -ForegroundColor Red
-    $preReqOk = $false
+    Write-Host "[OK]   Module repository: reusing existing" -ForegroundColor Green
 }
 
 # CSV file
@@ -137,37 +183,18 @@ if (-not $preReqOk) {
 }
 
 # ============================================================================
-# STEP 1 & 2 - Extract zip and select/copy scenario modules
+# STEP 1 - Extract zip (skipped when adding another scenario)
 # ============================================================================
 
-Write-Host ("=" * 70) -ForegroundColor Yellow
-Write-Host "  STEP 1-2: Extract module repository and select scenario" -ForegroundColor Yellow
-Write-Host ("=" * 70) -ForegroundColor Yellow
-Write-Host ""
+if (-not $addScenario) {
+    Write-Host ("=" * 70) -ForegroundColor Yellow
+    Write-Host "  STEP 1: Extract module repository" -ForegroundColor Yellow
+    Write-Host ("=" * 70) -ForegroundColor Yellow
+    Write-Host ""
 
-# Reuse Get-ScenarioModules logic inline to keep this a single-script experience
-
-$moduleRepoPath = Join-Path $OutputFolder "Modulerepo"
-
-if (Test-Path $moduleRepoPath) {
-    $existingFiles = Get-ChildItem -Path $moduleRepoPath -File -Recurse
-    if ($existingFiles.Count -gt 0) {
-        Write-Host "Module repository already exists at: $moduleRepoPath" -ForegroundColor Yellow
-        Write-Host "  Contains $($existingFiles.Count) file(s).`n" -ForegroundColor Yellow
-
-        do {
-            $reuse = Read-Host "Use existing content? [Y] Yes / [N] No, re-extract from zip"
-        } while ($reuse -notmatch '^[YyNn]$')
-
-        if ($reuse -match '^[Nn]$') {
-            Write-Host "Removing existing content..." -ForegroundColor Cyan
-            Remove-Item -Path $moduleRepoPath -Recurse -Force
-        }
+    if (-not (Test-Path $moduleRepoPath)) {
+        New-Item -Path $moduleRepoPath -ItemType Directory -Force | Out-Null
     }
-}
-
-if (-not (Test-Path $moduleRepoPath)) {
-    New-Item -Path $moduleRepoPath -ItemType Directory -Force | Out-Null
     Write-Host "Extracting zip to: $moduleRepoPath ..." -ForegroundColor Cyan
     Expand-Archive -Path $ZipFile -DestinationPath $moduleRepoPath -Force
     $extractedFiles = Get-ChildItem -Path $moduleRepoPath -File -Recurse
@@ -187,6 +214,11 @@ if (-not (Test-Path $moduleRepoPath)) {
         Write-Host ""
     }
 }
+
+Write-Host ("=" * 70) -ForegroundColor Yellow
+Write-Host "  STEP 2: Select workshop and scenario" -ForegroundColor Yellow
+Write-Host ("=" * 70) -ForegroundColor Yellow
+Write-Host ""
 
 $repoFiles = Get-ChildItem -Path $moduleRepoPath -File -Recurse
 
@@ -227,6 +259,13 @@ do {
 $selectedScenario = $scenarios[[int]$scenarioChoice - 1]
 Write-Host "`n> Selected: $selectedScenario`n" -ForegroundColor Green
 
+# Build scenario-specific output subfolder
+$scenarioFolder = Join-Path $OutputFolder "$selectedVBD-$selectedScenario"
+if (-not (Test-Path $scenarioFolder)) {
+    New-Item -Path $scenarioFolder -ItemType Directory -Force | Out-Null
+}
+Write-Host "Scenario folder: $scenarioFolder`n" -ForegroundColor Cyan
+
 # Identify and copy modules
 $scenarioModules = $allModules |
     Where-Object { $_."VBD Title" -eq $selectedVBD -and $_."Scenario Title" -eq $selectedScenario } |
@@ -244,6 +283,9 @@ Write-Host ""
 # Prepare output folder
 if (-not (Test-Path $OutputFolder)) {
     New-Item -Path $OutputFolder -ItemType Directory -Force | Out-Null
+}
+if (-not (Test-Path $scenarioFolder)) {
+    New-Item -Path $scenarioFolder -ItemType Directory -Force | Out-Null
 }
 
 # Build metadata lookup and copy files
@@ -275,21 +317,21 @@ foreach ($moduleId in $moduleIds) {
         $baseName  = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
         $extension = [System.IO.Path]::GetExtension($file.Name)
         $newName   = "$($meta.Order)_${baseName} [$($meta.Type)]${extension}"
-        $destPath  = Join-Path $OutputFolder $newName
+        $destPath  = Join-Path $scenarioFolder $newName
         Copy-Item -Path $file.FullName -Destination $destPath -Force
         Write-Host "  [COPY] $newName" -ForegroundColor Gray
         $copyCount++
     }
 }
 
-Write-Host "`n  Copied $copyCount file(s) to $OutputFolder" -ForegroundColor Green
+Write-Host "`n  Copied $copyCount file(s) to $scenarioFolder" -ForegroundColor Green
 if ($skippedModules.Count -gt 0) {
     Write-Host "  Skipped $($skippedModules.Count) module(s) with no matching files." -ForegroundColor Yellow
 }
 Write-Host ""
 
 # Check if any PPTX files were copied
-$pptxFiles = Get-ChildItem -Path $OutputFolder -Filter "*.pptx" -File
+$pptxFiles = Get-ChildItem -Path $scenarioFolder -Filter "*.pptx" -File
 if ($pptxFiles.Count -eq 0) {
     Write-Host "No PPTX files found in output folder. Steps 3-7 will be skipped." -ForegroundColor Yellow
     Write-Host "`nWorkshop preparation complete (modules only).`n" -ForegroundColor Green
@@ -307,7 +349,7 @@ Write-Host "  STEP 3: Remove Final flag from PPTX files" -ForegroundColor Yellow
 Write-Host ("=" * 70) -ForegroundColor Yellow
 Write-Host ""
 
-& $slidePrepPath -RemoveFinal -SourceFolder $OutputFolder
+& $slidePrepPath -RemoveFinal -SourceFolder $scenarioFolder
 
 Write-Host ""
 
@@ -321,7 +363,7 @@ Write-Host ("=" * 70) -ForegroundColor Yellow
 Write-Host ""
 
 # Run DiscoverVariables and capture the output to also parse the variables
-$discoverOutput = & $slidePrepPath -DiscoverVariables -SourceFolder $OutputFolder -VariablePrefix $VariablePrefix -VariableSuffix $VariableSuffix *>&1
+$discoverOutput = & $slidePrepPath -DiscoverVariables -SourceFolder $scenarioFolder -VariablePrefix $VariablePrefix -VariableSuffix $VariableSuffix *>&1
 
 # Display the output
 foreach ($line in $discoverOutput) {
@@ -429,7 +471,7 @@ if ($sortedVars.Count -eq 0) {
         }
         Write-Host ""
 
-        & $slidePrepPath -SetVariables -SourceFolder $OutputFolder -SlideVariables $slideVariables
+        & $slidePrepPath -SetVariables -SourceFolder $scenarioFolder -SlideVariables $slideVariables
         Write-Host ""
     } else {
         Write-Host "`nNo values provided. Skipping variable replacement.`n" -ForegroundColor Yellow
@@ -446,12 +488,12 @@ if (-not $SkipPDF) {
     Write-Host ("=" * 70) -ForegroundColor Yellow
     Write-Host ""
 
-    $pdfFolder = Join-Path $OutputFolder "PDF"
-    & $slidePrepPath -ConvertToPDF -SourceFolder $OutputFolder -DestinationFolder $pdfFolder
+    $pdfFolder = Join-Path $scenarioFolder "PDF"
+    & $slidePrepPath -ConvertToPDF -SourceFolder $scenarioFolder -DestinationFolder $pdfFolder
     Write-Host ""
 } else {
     Write-Host "  Step 7 skipped (-SkipPDF). Run manually when ready:" -ForegroundColor Yellow
-    Write-Host "  .\SlidePrep.ps1 -ConvertToPDF -SourceFolder '$OutputFolder' -DestinationFolder '$(Join-Path $OutputFolder 'PDF')'`n" -ForegroundColor Gray
+    Write-Host "  .\SlidePrep.ps1 -ConvertToPDF -SourceFolder '$scenarioFolder' -DestinationFolder '$(Join-Path $scenarioFolder 'PDF')'`n" -ForegroundColor Gray
 }
 
 # ============================================================================
@@ -467,7 +509,7 @@ Write-Host "  Workshop:     $selectedVBD"
 Write-Host "  Scenario:     $selectedScenario"
 Write-Host "  Modules:      $($moduleIds.Count) ($copyCount files copied)"
 Write-Host "  PPTX files:   $($pptxFiles.Count)"
-Write-Host "  Output:       $OutputFolder"
+Write-Host "  Output:       $scenarioFolder"
 if (-not $SkipPDF) {
     Write-Host "  PDFs:         $pdfFolder"
 }

@@ -1,6 +1,6 @@
 # Azure Cost & FinOps VBD Automation
 
-> **Version 1.0.0** | Author: DirkBri | Date: 2026-02-19
+> **Version 1.1.0** | Author: DirkBri | Date: 2026-02-19
 
 Automation toolkit for Microsoft Cloud Solution Architects (CSAs) delivering Azure Cost Management & FinOps workshops (VBDs). Automates module selection, slide customization, and PDF export in a single interactive session.
 
@@ -17,13 +17,17 @@ Automation toolkit for Microsoft Cloud Solution Architects (CSAs) delivering Azu
 ## Quick Start
 
 ```powershell
+# First run - extract zip and prepare a scenario
 .\Invoke-WorkshopPrep.ps1 -ZipFile "C:\Downloads\ModuleRepo.zip" -OutputFolder "C:\Delivery\CustomerX"
+
+# Subsequent runs - prepare another scenario from the same module repo
+.\Invoke-WorkshopPrep.ps1 -OutputFolder "C:\Delivery\CustomerX"
 ```
 
 The script walks you through:
 
-1. Extract module repository from zip
-2. Select workshop and scenario, copy relevant modules
+1. Extract module repository from zip *(skipped when reusing an existing repo)*
+2. Select workshop and scenario, copy relevant modules to a `<Workshop>-<Scenario>` subfolder
 3. Remove "Final" flag from all PPTX files
 4. Discover `<<Variable>>` placeholders across all decks
 5. Prompt you to fill in each variable value
@@ -46,4 +50,5 @@ See [GUIDE.md](GUIDE.md) for the complete step-by-step guide including manual wo
 
 | Version | Date | Author | Change |
 |---|---|---|---|
+| 1.1.0 | 2026-02-19 | DirkBri | Add-scenario mode, scenario subfolders, ZipFile now optional |
 | 1.0.0 | 2026-02-19 | DirkBri | Initial release |
